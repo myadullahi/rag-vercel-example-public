@@ -1,37 +1,7 @@
-# FastAPI and server
 fastapi
-uvicorn[standard]
-
-# Core dependencies
-requests
-beautifulsoup4
+uvicorn
 openai
-pymilvus
 python-dotenv
-
-# gRPC and networking
-grpcio
-grpcio-tools
-
-# Data processing
-numpy
-pandas
-tiktoken
-
-# AI frameworks
-adalflow[openai]
-dspy-ai
-
-# Web scraping
-selenium
-webdriver-manager
-httpx
-
-# Excel export
-openpyxl
-
-# Utilities
-setuptools
-
-# Additional dependencies
-protobuf
+mmh3
+requests
+jinja2
