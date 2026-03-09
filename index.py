@@ -148,52 +148,17 @@ def _parse_rerank_scores(response_text: str, num_docs: int) -> List[float]:
     return []
 
 
-async def _rerank_by_embedding_similarity(
-    query: str, documents: List[Dict[str, Any]], top_k: int
-) -> List[Dict[str, Any]]:
-    """Fallback rerank using OpenAI embeddings: score by query-document similarity."""
-    if not client or not documents:
-        return documents[:top_k]
-    try:
-        query_emb = await get_embedding(query)
-        if not query_emb:
-            return documents[:top_k]
-        scored = []
-        for i, doc in enumerate(documents):
-            text = doc.get("text", "")[:8000]  # avoid token limit
-            doc_emb = await get_embedding(text)
-            if not doc_emb:
-                scored.append((0.0, i))
-                continue
-            # Cosine similarity
-            dot = sum(a * b for a, b in zip(query_emb, doc_emb))
-            norm_q = sum(x * x for x in query_emb) ** 0.5
-            norm_d = sum(x * x for x in doc_emb) ** 0.5
-            sim = (dot / (norm_q * norm_d + 1e-9)) if (norm_q and norm_d) else 0.0
-            scored.append((sim, i))
-        scored.sort(key=lambda x: x[0], reverse=True)
-        out = []
-        for score, idx in scored[:top_k]:
-            d = documents[idx].copy()
-            d["rerank_score"] = float(score)
-            out.append(d)
-        return out
-    except Exception as e:
-        print(f"Embedding rerank fallback error: {e}")
-        return documents[:top_k]
-
-
 async def rerank_results(
     query: str, documents: List[Dict[str, Any]], top_k: int = 5
 ) -> List[Dict[str, Any]]:
-    """Rerank search results using OpenAI (GPT relevance scoring, with embedding-similarity fallback)."""
+    """Rerank search results using prompt-based OpenAI GPT evaluation only (no embedding fallback)."""
     if not documents or not ENABLE_RERANKING:
         return documents[:top_k]
     if not client:
         return documents[:top_k]
 
     try:
-        print(f"OpenAI reranker: scoring {len(documents)} documents (model={RERANKING_MODEL})")
+        print(f"Prompt-based reranker: scoring {len(documents)} documents (model={RERANKING_MODEL})")
 
         doc_texts = []
         for doc in documents:
@@ -242,11 +207,11 @@ Scores:"""
             response_text = (response.choices[0].message.content or "").strip()
             scores = _parse_rerank_scores(response_text, len(documents))
         except Exception as e:
-            print(f"OpenAI rerank scoring error: {e}")
+            print(f"Prompt-based rerank error: {e}")
 
         if not scores or len(scores) != len(documents):
-            print("Falling back to OpenAI embedding-based rerank.")
-            return await _rerank_by_embedding_similarity(query, documents, top_k)
+            print("Prompt-based scores unavailable; returning original order.")
+            return documents[:top_k]
 
         scored_docs = [(scores[i], i) for i in range(len(documents))]
         scored_docs.sort(key=lambda x: x[0], reverse=True)
@@ -263,8 +228,8 @@ Scores:"""
         return reranked_docs
 
     except Exception as e:
-        print(f"Reranking error: {e}, using embedding fallback.")
-        return await _rerank_by_embedding_similarity(query, documents, top_k)
+        print(f"Reranking error: {e}; returning original order.")
+        return documents[:top_k]
 
 
 async def get_embedding_with_model(text: str, model: str) -> List[float]:
