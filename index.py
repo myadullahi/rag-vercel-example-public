@@ -112,6 +112,7 @@ async def get_embedding(text: str) -> List[float]:
 def _parse_rerank_scores(response_text: str, num_docs: int) -> List[float]:
     """Parse relevance scores from OpenAI reranker response. Handles JSON arrays and markdown."""
     import re
+
     text = response_text.strip()
     # Remove markdown code blocks if present
     if "```" in text:
@@ -158,7 +159,9 @@ async def rerank_results(
         return documents[:top_k]
 
     try:
-        print(f"Prompt-based reranker: scoring {len(documents)} documents (model={RERANKING_MODEL})")
+        print(
+            f"Prompt-based reranker: scoring {len(documents)} documents (model={RERANKING_MODEL})"
+        )
 
         doc_texts = []
         for doc in documents:
@@ -222,9 +225,7 @@ Scores:"""
             doc["rerank_score"] = score
             reranked_docs.append(doc)
 
-        print(
-            f"Reranking done. Top scores: {[f'{s:.3f}' for s, _ in scored_docs[:3]]}"
-        )
+        print(f"Reranking done. Top scores: {[f'{s:.3f}' for s, _ in scored_docs[:3]]}")
         return reranked_docs
 
     except Exception as e:

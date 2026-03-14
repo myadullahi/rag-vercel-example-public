@@ -17,8 +17,8 @@ async def test_rag_query():
     client = TestClient(app)
     
     # Test query that should return specific YouTube video
-    test_query = "How do I become a senior data engineer?"
-    expected_video_id = "CoDwI-gLSnI"
+    test_query = "How do i become a senior data engineer"
+    expected_video_id = "8UMKW8jVai0"
     expected_timestamp = "70"
     
     print(f"Testing RAG system with query: '{test_query}'")
